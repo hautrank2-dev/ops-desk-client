@@ -170,6 +170,7 @@ export function AssetItemSection(props: AssetItemSectionProps) {
           </div>
         ) : (
           <DataTable
+            tableKey="asset-detail-items"
             columns={columns}
             data={items}
             enableRowSelection

@@ -78,7 +78,7 @@ export function useUsers() {
 
   const createMutation = useMutation({
     mutationFn: async (values: UserFormValues) => {
-      const { data } = await httpClient.post("/user", values);
+      const { data } = await httpClient.post("/user", { ...values, deptId: values.deptId || undefined });
       return data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["users-list"] }); setDialogOpen(false); },
@@ -86,7 +86,9 @@ export function useUsers() {
 
   const updateMutation = useMutation({
     mutationFn: async (values: UserFormValues) => {
-      const payload: Partial<UserFormValues> = { ...values };
+      // username is immutable: the server rejects it on update.
+      const { username: _username, ...rest } = values;
+      const payload: Partial<UserFormValues> = rest;
       if (!payload.password) delete payload.password;
       if (!payload.deptId) delete payload.deptId;
       const { data } = await httpClient.patch(`/user/${editing?._id}`, payload);

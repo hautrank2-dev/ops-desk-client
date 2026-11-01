@@ -3,6 +3,7 @@ import {
   ColumnDef,
   ColumnFiltersState,
   RowSelectionState,
+  OnChangeFn,
   SortingState,
   VisibilityState,
   flexRender,
@@ -12,6 +13,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table"
 import { ChevronDown, ChevronLeft, ChevronRight, Inbox, SlidersHorizontal } from "lucide-react"
+import { LOCAL_KEYS } from "@/constants/local"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
@@ -31,7 +33,18 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+const readColumnVisibility = (storageKey: string): VisibilityState => {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) ?? "{}")
+  } catch {
+    // Corrupted value — fall back to showing every column.
+    return {}
+  }
+}
+
 type DataTableProps<TData, TValue> = {
+  // unique per table; column settings are saved under it
+  tableKey: string
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   // header: filter controls (left) + extra (column select, right)
@@ -49,6 +62,7 @@ type DataTableProps<TData, TValue> = {
 }
 
 export function DataTable<TData, TValue>({
+  tableKey,
   columns,
   data,
   filter,
@@ -63,8 +77,16 @@ export function DataTable<TData, TValue>({
   const isServerPagination = onPageChange !== undefined
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
+  const storageKey = `${LOCAL_KEYS.TABLE_COLUMNS}:${tableKey}`
+  // Safe to read while initialising: tables only mount on the client, behind ProtectedRoute.
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => readColumnVisibility(storageKey))
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
+
+  const handleColumnVisibilityChange: OnChangeFn<VisibilityState> = (updater) => {
+    const next = typeof updater === "function" ? updater(columnVisibility) : updater
+    setColumnVisibility(next)
+    localStorage.setItem(storageKey, JSON.stringify(next))
+  }
 
   // prepend checkbox column when selection is enabled
   const allColumns = React.useMemo<ColumnDef<TData, TValue>[]>(() => {
@@ -100,7 +122,7 @@ export function DataTable<TData, TValue>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange: handleColumnVisibilityChange,
     onRowSelectionChange: (updater) => {
       setRowSelection((prev) => {
         const next = typeof updater === "function" ? updater(prev) : updater

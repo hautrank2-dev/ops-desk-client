@@ -41,7 +41,11 @@ export function LocationForm({ open, onOpenChange, form, onSubmit, isPending, is
             <FormField control={form.control} name="floor" render={({ field }) => (
               <FormItem>
                 <FormLabel>Floor <span className="text-muted-foreground">(optional)</span></FormLabel>
-                <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value ?? ""}
+                  items={FLOOR_OPTIONS.map((f) => ({ value: String(f.value), label: f.label }))}
+                >
                   <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
                   <SelectContent>
                     {FLOOR_OPTIONS.map((f) => (

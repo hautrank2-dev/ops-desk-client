@@ -163,6 +163,7 @@ export default function Page() {
       />
 
       <DataTable
+        tableKey="assets"
         filter={
           <FilterBar hasFilters={hasFilters} onClear={() => { setFilters(EMPTY); setPage(1); }}>
             <DebouncedInput value={filters.code} onChange={set("code")} placeholder="Code…" className="w-32" />

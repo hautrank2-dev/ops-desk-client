@@ -221,6 +221,7 @@ export default function Page() {
         }
       />
       <DataTable
+        tableKey="tickets"
         columns={columns}
         data={tickets}
         filter={

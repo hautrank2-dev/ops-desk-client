@@ -111,7 +111,11 @@ export function AssetItemEditForm({ item, updateMutation, onCancel }: Props) {
           <FormField control={form.control} name="locationId" render={({ field }) => (
             <FormItem>
               <FormLabel>Location</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value ?? ""}>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value ?? ""}
+                items={[{ value: "", label: "None" }, ...locations.map((l) => ({ value: l._id, label: l.name }))]}
+              >
                 <FormControl><SelectTrigger><SelectValue placeholder="None" /></SelectTrigger></FormControl>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>

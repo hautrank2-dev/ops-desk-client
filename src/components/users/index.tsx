@@ -119,6 +119,7 @@ export function UserList() {
       />
 
       <DataTable
+        tableKey="users"
         filter={
           <DebouncedInput
             value={search}
@@ -206,7 +207,11 @@ export function UserList() {
               <FormField control={form.control} name="deptId" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Department <span className="text-muted-foreground">(optional)</span></FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    items={departments.map((d) => ({ value: d._id, label: d.name }))}
+                  >
                     <FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl>
                     <SelectContent>
                       {departments.map((d) => (

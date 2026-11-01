@@ -92,6 +92,7 @@ export function DepartmentList() {
       />
 
       <DataTable
+        tableKey="departments"
         filter={
           <FilterBar hasFilters={hasFilters} onClear={clearFilters}>
             <DebouncedInput

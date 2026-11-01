@@ -87,6 +87,7 @@ export function LocationList() {
       />
 
       <DataTable
+        tableKey="locations"
         filter={
           <FilterBar hasFilters={hasFilters} onClear={clearFilters}>
             <DebouncedInput

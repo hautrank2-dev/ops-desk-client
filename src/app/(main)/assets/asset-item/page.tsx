@@ -151,6 +151,7 @@ export default function Page() {
       <PageHeader title="Asset Items" description="All registered asset items across the organization." />
 
       <DataTable
+        tableKey="asset-items"
         filter={
           <FilterBar hasFilters={hasFilters} onClear={() => { setFilters(EMPTY); setPage(1); }}>
             <DebouncedInput value={filters.code} onChange={set("code")} placeholder="Code…" className="w-32" />
