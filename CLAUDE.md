@@ -63,6 +63,7 @@ Coding conventions live in their own files. Read them before writing code:
 | `docs/rules/source-code-rule.md` | TypeScript, style, naming, components, hooks, reuse, styling | always (imported above) |
 | `docs/rules/complex-component-rule.md` | the `index.tsx` / `hook.ts` / `type.ts` split | always (imported above) |
 | `.claude/rules/http-client.md` | API calls use `httpClient` only, never `fetch` | `src/**/*.{ts,tsx}` |
+| `.claude/rules/api-layer.md` | every endpoint is a function in `src/apis/<resource>.ts` (`aiApi`, …) with its Params / Response types | `src/**/*.{ts,tsx}` |
 | `.claude/rules/ui-popover.md` | dropdowns / comboboxes / floating panels use shadcn `Popover` | `src/**/*.tsx` |
 | `.claude/rules/select-async.md` | entity selects (`UserSelect`, …): 20 per page, lazy + infinite load, server search | select / combobox files |
 | `.claude/rules/image.md` | every content image opens the viewer (`Image`, `ImageGroup`) | `src/**/*.tsx` |
@@ -101,6 +102,9 @@ API query/response conventions are owned by the server:
 
 ## API, Auth & Data
 
+- **Endpoints live in `src/apis/`** (`aiApi`, …), one object per resource, with
+  Params / Response types — see `.claude/rules/api-layer.md`. Only `ai.ts`
+  follows it so far; migrate others when touched.
 - **One HTTP client:** `httpClient` from `@/lib/httpClient`. Base URL is
   `localStorage[OPS_DESK_API_BASE_URL]` → `NEXT_PUBLIC_API_BASE_URL` → `/api`.
   It serialises arrays as repeated keys (`populations=a&populations=b`) and
@@ -190,6 +194,7 @@ src/
       tickets/            # list, new, [id] (detail/edit)
       assets/             # list, new, [id], asset-item
       users/ departments/ locations/ settings/
+  apis/                   # endpoint functions per resource (ai.ts, index.ts)
   components/             # see "UI Library in This Repo"
   constants/              # tones.ts, local.ts, data.ts
   hooks/                  # shared hooks

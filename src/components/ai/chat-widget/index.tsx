@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/formatDate";
 import { cn } from "@/lib/utils";
 import { TicketRankingCard } from "../ticket-ranking-card";
+import { UserChoiceCard } from "../user-choice-card";
 import { useAgent } from "@/contexts/AgentContext";
 import { CHAT_CORNERS, SUGGESTED_QUESTIONS } from "./hook";
 import { ChatCorner, ChatToolCall, ChatUiMessage } from "./type";
@@ -83,7 +84,17 @@ const ToolStatus = ({ tool }: { tool: ChatToolCall }) => (
   </span>
 );
 
-const ChatBubble = ({ message, onNavigate }: { message: ChatUiMessage; onNavigate: () => void }) => {
+const ChatBubble = ({
+  message,
+  disabled,
+  onNavigate,
+  onSelect,
+}: {
+  message: ChatUiMessage;
+  disabled: boolean;
+  onNavigate: () => void;
+  onSelect: (text: string) => void;
+}) => {
   const isUser = message.role === "user";
   const hasCards = !!message.cards?.length;
   return (
@@ -103,6 +114,8 @@ const ChatBubble = ({ message, onNavigate }: { message: ChatUiMessage; onNavigat
       {message.cards?.map((card, index) =>
         card.type === "ticket_ranking" ? (
           <TicketRankingCard key={index} data={card.data} onNavigate={onNavigate} />
+        ) : card.type === "user_choice" ? (
+          <UserChoiceCard key={index} data={card.data} disabled={disabled} onSelect={onSelect} />
         ) : null,
       )}
       <div
@@ -110,7 +123,7 @@ const ChatBubble = ({ message, onNavigate }: { message: ChatUiMessage; onNavigat
           // min-w-0 + overflow-wrap: chuỗi dài không dấu cách (JSON lỗi, URL) không làm tràn khung chat.
           "max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]",
           isUser
-            ? "bg-primary/10"
+            ? "bg-primary text-primary-foreground"
             : message.error
               ? "bg-destructive/10 text-destructive"
               : "bg-muted text-foreground",
@@ -315,8 +328,15 @@ export const ChatWidget = () => {
                 ))}
               </div>
             ) : (
-              messages.map((m) => (
-                <ChatBubble key={m.id} message={m} onNavigate={() => isMobile && setOpen(false)} />
+              messages.map((m, i) => (
+                <ChatBubble
+                  key={m.id}
+                  message={m}
+                  // Choice buttons only work on the latest message; older ones are stale.
+                  disabled={isStreaming || i !== messages.length - 1}
+                  onNavigate={() => isMobile && setOpen(false)}
+                  onSelect={(text) => void sendMessage(text)}
+                />
               ))
             )}
             <div ref={scrollRef} />

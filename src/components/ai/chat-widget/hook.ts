@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useParams } from "next/navigation";
-import { httpClient } from "@/lib/httpClient";
+import { aiApi } from "@/apis";
 import { LOCAL_KEYS } from "@/constants/local";
 import { useApp } from "@/contexts/AppContext";
-import {
-  AiConversationModel,
-  AiConversationSummaryModel,
-  TableResponse,
-} from "@/types";
+import { AiConversationSummaryModel } from "@/types";
 import { ChatCorner, ChatSseEvent, ChatUiMessage } from "./type";
 
 export const SUGGESTED_QUESTIONS = [
@@ -93,10 +89,7 @@ export function useChatWidget() {
   const loadConversations = async () => {
     setConversationsLoading(true);
     try {
-      const { data } = await httpClient.get<TableResponse<AiConversationSummaryModel>>(
-        "/ai/conversations",
-        { params: { page: 1, pageSize: 20 } },
-      );
+      const data = await aiApi.listConversations({ page: 1, pageSize: 20 });
       setConversations(data.items);
     } catch {
       /* silent — history list is a convenience, not critical */
@@ -113,7 +106,7 @@ export function useChatWidget() {
 
   const openConversation = async (id: string, opts?: { keepOpenState?: boolean }) => {
     try {
-      const { data } = await httpClient.get<AiConversationModel>(`/ai/conversations/${id}`);
+      const data = await aiApi.getConversation(id);
       setConversationId(data.id);
       setMessages(
         data.messages.map((m) => ({
@@ -139,7 +132,7 @@ export function useChatWidget() {
 
   const deleteConversation = async (id: string) => {
     try {
-      await httpClient.delete(`/ai/conversations/${id}`);
+      await aiApi.deleteConversation(id);
       setConversations((prev) => prev.filter((c) => c.id !== id));
       if (id === conversationId) startNewConversation();
     } catch {
@@ -167,6 +160,7 @@ export function useChatWidget() {
       cards: [],
       streaming: true,
     };
+
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
     setIsStreaming(true);
 
@@ -180,30 +174,14 @@ export function useChatWidget() {
     abortRef.current = controller;
 
     try {
-      const token = localStorage.getItem(LOCAL_KEYS.TOKEN);
-      const baseUrl = httpClient.defaults.baseURL ?? "/api";
-      // The only place using fetch instead of httpClient: chat is SSE over POST,
-      // and EventSource can't send a POST body.
-      const response = await fetch(`${baseUrl}/ai/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          conversationId: opts?.newConversation ? undefined : conversationId ?? undefined,
-          message,
-          context: { route: pathname, ticketId },
-        }),
+      const stream = await aiApi.chat({
+        conversationId: opts?.newConversation ? undefined : conversationId ?? undefined,
+        message,
+        context: { route: pathname, ticketId },
         signal: controller.signal,
       });
 
-      if (!response.ok || !response.body) {
-        patchAssistant({ streaming: false, error: true, text: "Could not reach the AI service." });
-        return;
-      }
-
-      const reader = response.body.getReader();
+      const reader = stream.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let hasText = false;
@@ -251,7 +229,11 @@ export function useChatWidget() {
 
       patchAssistant({ streaming: false });
     } catch (err) {
-      if ((err as { name?: string }).name !== "AbortError") {
+      const { name, response } = err as { name?: string; response?: unknown };
+      if (response) {
+        // The server answered with an error status (401, 500, …) before any stream started.
+        patchAssistant({ streaming: false, error: true, text: "Could not reach the AI service." });
+      } else if (name !== "AbortError" && name !== "CanceledError") {
         patchAssistant({ streaming: false, error: true, text: "Connection lost. Please try again." });
       } else {
         patchAssistant({ streaming: false });

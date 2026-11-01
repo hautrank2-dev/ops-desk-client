@@ -14,7 +14,9 @@ gắn token, và serialize query (mảng lặp key, bỏ `undefined`/`null`).
 - Tạo thêm axios instance, hoặc gọi `axios` trực tiếp.
 - Tự gắn header `Authorization` hay tự ghép base URL.
 
-## Ngoại lệ
+Endpoint được khai báo trong `src/apis/` — xem `api-layer.md`.
 
-`src/components/ai/chat-widget/hook.ts` đang dùng `fetch` cho `POST /ai/chat`
-vì đây là SSE stream. Đây là ngoại lệ duy nhất; không thêm chỗ mới.
+## Không có ngoại lệ
+
+SSE (`POST /ai/chat`) cũng đi qua `httpClient`: dùng `adapter: "fetch"` +
+`responseType: "stream"` (xem `aiApi.chat` trong `src/apis/ai.ts`).

@@ -11,10 +11,23 @@ export type AiTicketRankingItem = {
 };
 
 // Structured output the assistant emits alongside its text (server `card` event).
-export type AiCardModel = {
-  type: "ticket_ranking";
-  data: { title: string; items: AiTicketRankingItem[] };
+export type AiUserChoiceCandidate = {
+  id: string;
+  name: string;
+  username?: string;
+  email?: string;
+  role?: string;
 };
+
+export type AiCardModel =
+  | {
+      type: "ticket_ranking";
+      data: { title: string; items: AiTicketRankingItem[] };
+    }
+  | {
+      type: "user_choice";
+      data: { ticket: string; total: number; candidates: AiUserChoiceCandidate[] };
+    };
 
 export type AiMessageModel = {
   role: AiChatRole;

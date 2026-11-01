@@ -7,7 +7,7 @@ import { AiCardModel } from "@/types/ai";
 import { TicketPriority, TicketStatus } from "@/types/ticket";
 
 type Props = {
-  data: AiCardModel["data"];
+  data: Extract<AiCardModel, { type: "ticket_ranking" }>["data"];
   onNavigate?: () => void;
 };
 
