@@ -36,10 +36,11 @@ export const aiApi = {
     await httpClient.delete(`/ai/conversations/${id}`);
   },
 
-  // POST /ai/chat — SSE over POST (EventSource can't send a body). The fetch
+  // POST /agent/chat — SSE over POST (EventSource can't send a body). The fetch
   // adapter is what lets axios hand back the response as a stream.
+  // Answered by the self-hosted model; same request and events as /ai/chat.
   chat: async ({ signal, ...body }: AiChatParams) => {
-    const { data } = await httpClient.post<AiChatResponse>("/ai/chat", body, {
+    const { data } = await httpClient.post<AiChatResponse>("/agent/chat", body, {
       adapter: "fetch",
       responseType: "stream",
       signal,

@@ -155,7 +155,6 @@ export function useChatWidget() {
       id: assistantId,
       role: "assistant",
       text: "",
-      thinking: "",
       tools: [],
       cards: [],
       streaming: true,
@@ -197,9 +196,6 @@ export function useChatWidget() {
           if (evt.event === "meta") {
             setConversationId(evt.data.conversationId);
             localStorage.setItem(LOCAL_KEYS.AI_CONVERSATION_ID, evt.data.conversationId);
-          } else if (evt.event === "thinking") {
-            assistantMsg.thinking = (assistantMsg.thinking ?? "") + evt.data.text;
-            patchAssistant({ thinking: assistantMsg.thinking });
           } else if (evt.event === "tool") {
             const tools = assistantMsg.tools ?? [];
             const exists = tools.some((t) => t.id === evt.data.id);

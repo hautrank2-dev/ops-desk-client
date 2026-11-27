@@ -12,7 +12,6 @@ export type ChatUiMessage = {
   id: string;
   role: "user" | "assistant";
   text: string;
-  thinking?: string;
   tools?: ChatToolCall[];
   cards?: AiCardModel[];
   streaming?: boolean;

@@ -63,6 +63,7 @@ const cornerFromPoint = (x: number, y: number): ChatCorner =>
   `${y < window.innerHeight / 2 ? "top" : "bottom"}-${x < window.innerWidth / 2 ? "left" : "right"}` as ChatCorner;
 
 const TOOL_LABELS: Record<string, string> = {
+  search_assets: "Looking up assets",
   search_tickets: "Searching tickets",
   get_ticket: "Reading ticket",
   get_ticket_stats: "Counting tickets",
@@ -99,11 +100,6 @@ const ChatBubble = ({
   const hasCards = !!message.cards?.length;
   return (
     <div className={cn("flex flex-col gap-1", isUser ? "items-end" : "items-start")}>
-      {message.thinking && (
-        <p className="max-w-[85%] text-xs italic text-muted-foreground/70">
-          {message.thinking}
-        </p>
-      )}
       {!!message.tools?.length && (
         <div className="flex flex-col gap-0.5">
           {message.tools.map((tool) => (
