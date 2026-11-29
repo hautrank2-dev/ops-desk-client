@@ -15,6 +15,8 @@ export type ChatUiMessage = {
   tools?: ChatToolCall[];
   cards?: AiCardModel[];
   streaming?: boolean;
+  // The model is reasoning and has nothing new to show yet.
+  thinking?: boolean;
   error?: boolean;
 };
 

@@ -48,9 +48,12 @@ no longer exist). When they disagree with the code, the code wins.
 | Package manager | **npm** (a `pnpm-lock.yaml` also exists — do not mix installs in one change) |
 | Tests | none configured — do not invent a test command |
 
-`@google/genai` is installed but unused; AI goes through the server with the
-Claude API (see `../docs/ai-integration-plan.md`). Do not call any LLM from the
-browser.
+AI goes through the server; do not call any LLM from the browser. The chat
+widget asks `POST /agent/chat`, a self-hosted model on Ollama
+(`../ops-desk-server/docs/agent.md`), and manages history through
+`/ai/conversations`. The server also exposes `POST /ai/chat` (Claude API,
+`../ops-desk-server/docs/ai-architecture.html`), which this client does not
+call. Both stream the same SSE events.
 
 ---
 

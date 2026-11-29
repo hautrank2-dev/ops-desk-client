@@ -58,6 +58,18 @@ export function useChatWidget() {
   const [corner, setCornerState] = useState<ChatCorner>("bottom-right");
 
   const abortRef = useRef<AbortController | null>(null);
+  // Bumped whenever another conversation takes over the panel, so that a late
+  // response can tell it is stale.
+  const viewRef = useRef(0);
+
+  // Drops whatever is still in flight for the conversation on screen.
+  const leaveView = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsStreaming(false);
+    viewRef.current += 1;
+    return viewRef.current;
+  };
 
   useEffect(() => {
     const saved = localStorage.getItem(LOCAL_KEYS.AI_WIDGET_CORNER);
@@ -105,8 +117,16 @@ export function useChatWidget() {
   };
 
   const openConversation = async (id: string, opts?: { keepOpenState?: boolean }) => {
+    // Picking the conversation that is answering only closes the history list.
+    if (isStreaming && id === conversationId) {
+      setHistoryOpen(false);
+      return;
+    }
+
+    const view = leaveView();
     try {
       const data = await aiApi.getConversation(id);
+      if (view !== viewRef.current) return;
       setConversationId(data.id);
       setMessages(
         data.messages.map((m) => ({
@@ -119,11 +139,13 @@ export function useChatWidget() {
       localStorage.setItem(LOCAL_KEYS.AI_CONVERSATION_ID, data.id);
       if (!opts?.keepOpenState) setHistoryOpen(false);
     } catch {
+      if (view !== viewRef.current) return;
       localStorage.removeItem(LOCAL_KEYS.AI_CONVERSATION_ID);
     }
   };
 
   const startNewConversation = () => {
+    leaveView();
     setConversationId(null);
     setMessages([]);
     setHistoryOpen(false);
@@ -171,6 +193,8 @@ export function useChatWidget() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    // A conversation still loading must not replace this question.
+    viewRef.current += 1;
 
     try {
       const stream = await aiApi.chat({
@@ -187,12 +211,28 @@ export function useChatWidget() {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        // A chunk can still arrive after the user stopped or switched away.
+        if (done || controller.signal.aborted) break;
         buffer += decoder.decode(value, { stream: true });
         const { events, rest } = parseSseChunk(buffer);
         buffer = rest;
 
         for (const evt of events) {
+          // The reasoning itself is too long to show; only say it is going on.
+          if (evt.event === "thinking") {
+            if (!assistantMsg.thinking) {
+              assistantMsg.thinking = true;
+              patchAssistant({ thinking: true });
+            }
+            continue;
+          }
+
+          // Any other event ends the thinking phase.
+          if (assistantMsg.thinking) {
+            assistantMsg.thinking = false;
+            patchAssistant({ thinking: false });
+          }
+
           if (evt.event === "meta") {
             setConversationId(evt.data.conversationId);
             localStorage.setItem(LOCAL_KEYS.AI_CONVERSATION_ID, evt.data.conversationId);
@@ -225,18 +265,21 @@ export function useChatWidget() {
 
       patchAssistant({ streaming: false });
     } catch (err) {
-      const { name, response } = err as { name?: string; response?: unknown };
-      if (response) {
+      const { response } = err as { response?: unknown };
+      if (controller.signal.aborted) {
+        patchAssistant({ streaming: false });
+      } else if (response) {
         // The server answered with an error status (401, 500, …) before any stream started.
         patchAssistant({ streaming: false, error: true, text: "Could not reach the AI service." });
-      } else if (name !== "AbortError" && name !== "CanceledError") {
-        patchAssistant({ streaming: false, error: true, text: "Connection lost. Please try again." });
       } else {
-        patchAssistant({ streaming: false });
+        patchAssistant({ streaming: false, error: true, text: "Connection lost. Please try again." });
       }
     } finally {
-      setIsStreaming(false);
-      abortRef.current = null;
+      // A newer question may own the state by now.
+      if (abortRef.current === controller) {
+        setIsStreaming(false);
+        abortRef.current = null;
+      }
     }
   };
 
